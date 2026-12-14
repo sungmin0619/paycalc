@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 최저임금 월급 계산기 - 내 월급 최저임금 미달 확인</title>
+<meta name="description" content="2027년 최저임금 10,700원 기준 주 근무시간별 최저 월급을 계산하고, 내 월급이 최저임금에 미달하는지 확인합니다.">
+<link rel="canonical" href="https://sungmin0619.github.io/paycalc/minimum-wage/"><link rel="stylesheet" href="../assets/style.css"></head><body>
+<header><a href="../">급여 계산기</a></header>
+<main><h1>최저임금 월급 계산기</h1><p class="lead">일주일 근무시간으로 최저 월급을 계산하고, 내 월급이 기준을 넘는지 확인합니다.</p>
+<div class="card">
+<label>기준 연도</label><div class="seg" id="yr"><button data-y="2026">2026년</button><button data-y="2027" class="on">2027년</button></div>
+<label for="weekly">일주일 근무시간 (휴게시간 제외, 최대 40)</label><input id="weekly" type="number" inputmode="decimal" min="1" max="40" step="0.5" value="40">
+<label for="mine">내 월급 (세전, 원) - 비워두면 최저 월급만 계산</label><input id="mine" type="number" inputmode="numeric" min="0" placeholder="예: 2200000">
+</div>
+<div class="card"><div class="note">최저 월급 (세전, 주휴수당 포함)</div><div class="result" id="out">-</div>
+<table><tr><td>월 유급시간</td><td id="hrs">-</td></tr><tr><td>내 월급의 시급 환산</td><td id="conv">-</td></tr></table>
+<div id="msg" class="result" style="font-size:1.1rem"></div></div>
+<h2>주 근무시간별 최저 월급</h2>
+<div class="card"><table id="tbl"></table></div>
+<h2>계산 방법</h2>
+<div class="card"><p>월 유급시간 = (일주일 소정근로시간 + 주휴시간) × 4.345주, 올림. 주 40시간이면 209시간입니다.<br>최저 월급 = 월 유급시간 × 최저 시급.</p>
+<p class="note">미달 여부는 기본급과 매월 정기적으로 받는 임금을 기준으로 봅니다. 연장·야간·휴일수당은 빼고 넣어야 하며, 상여금과 복리후생비 포함 범위는 사업장마다 다를 수 있습니다.</p></div>
+</main><footer><p>기준: 고용노동부 고시 2027년 적용 최저임금 시간급 10,700원(월 환산액 2,236,300원, 월 209시간), 2026년 10,320원. 최종 확인 2026-12-14.</p><p>이 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 임금은 근로계약, 수당 구성, 사업장 규모에 따라 달라질 수 있으니 분쟁이 있으면 고용노동부(국번 없이 1350)에 문의하세요.</p></footer>
+<script src="../assets/calc.js"></script><script>
+var year=2027,$=function(i){return document.getElementById(i)};
+function table(){var r='<tr><th>주 근무시간</th><th>월 유급시간</th><th>최저 월급</th></tr>';
+[15,20,25,30,35,40].forEach(function(w){r+='<tr><td>'+w+'시간</td><td>'+monthlyPaidHours(w)+'시간</td><td>'+won(monthlyPay(MIN_WAGE[year],w))+'</td></tr>'});
+$('tbl').innerHTML=r}
+function run(){var w=Math.min(+$('weekly').value,40),mine=+$('mine').value,mw=MIN_WAGE[year];
+if(!(w>0)){$('out').textContent='-';return}
+$('out').textContent=won(monthlyPay(mw,w));$('hrs').textContent=monthlyPaidHours(w)+'시간';
+if(mine>0){var c=hourlyFromMonthly(mine,w);$('conv').textContent=won(Math.floor(c));
+var ok=c>=mw;$('msg').textContent=ok?'최저임금 이상입니다.':'최저임금보다 시간당 '+won(Math.ceil(mw-c))+' 부족합니다.';
+$('msg').className='result'+(ok?'':' bad')}else{$('conv').textContent='-';$('msg').textContent=''}table()}
+document.querySelectorAll('#yr button').forEach(function(b){b.onclick=function(){
+document.querySelectorAll('#yr button').forEach(function(x){x.className=''});b.className='on';year=+b.dataset.y;run()}});
+$('weekly').oninput=$('mine').oninput=run;run();
+</script></body></html>

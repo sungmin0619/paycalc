@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 주휴수당 계산기 - 시급 10,700원 기준</title>
+<meta name="description" content="시급과 주 근무시간을 넣으면 2027년 기준 주휴수당과 주급, 월 예상 급여를 바로 계산합니다. 주 15시간 미만은 주휴수당이 없습니다.">
+<link rel="canonical" href="https://sungmin0619.github.io/paycalc/juhyu/"><link rel="stylesheet" href="../assets/style.css"></head><body>
+<header><a href="../">급여 계산기</a></header>
+<main><h1>주휴수당 계산기</h1><p class="lead">시급과 일주일 근무시간만 넣으면 됩니다.</p>
+<div class="card">
+<label>기준 연도</label><div class="seg" id="yr"><button data-y="2026">2026년</button><button data-y="2027" class="on">2027년</button></div>
+<label for="hourly">시급 (원)</label><input id="hourly" type="number" inputmode="numeric" min="0" value="10700">
+<label for="weekly">일주일 근무시간 (휴게시간 제외, 최대 40)</label><input id="weekly" type="number" inputmode="decimal" min="1" max="40" step="0.5" value="20">
+</div>
+<div class="card"><div class="note">일주일 주휴수당</div><div class="result" id="out">-</div><div id="msg" class="note"></div>
+<table><tr><td>주휴시간</td><td id="hh">-</td></tr><tr><td>주급 (근무분 + 주휴수당)</td><td id="wk">-</td></tr><tr><td>월 예상 급여 (세전)</td><td id="mo">-</td></tr></table></div>
+<h2>계산 방법</h2>
+<div class="card"><p>주휴시간 = (일주일 소정근로시간 ÷ 40) × 8시간, 최대 8시간.<br>주휴수당 = 주휴시간 × 시급.</p>
+<p class="note">일주일 소정근로시간이 15시간 이상이고, 그 주의 근무일을 모두 출근(개근)해야 받습니다. 월 예상 급여는 (근무시간 + 주휴시간) × 4.345주를 올림한 시간에 시급을 곱한 값입니다.</p></div>
+</main><footer><p>기준: 고용노동부 고시 2027년 적용 최저임금 시간급 10,700원(월 환산액 2,236,300원, 월 209시간), 2026년 10,320원. 최종 확인 2026-12-14.</p><p>이 계산 결과는 참고용이며 법적 효력이 없습니다. 실제 임금은 근로계약, 수당 구성, 사업장 규모에 따라 달라질 수 있으니 분쟁이 있으면 고용노동부(국번 없이 1350)에 문의하세요.</p></footer>
+<script src="../assets/calc.js"></script><script>
+var year=2027,$=function(i){return document.getElementById(i)};
+function run(){var h=+$('hourly').value,w=Math.min(+$('weekly').value,40);
+if(!(h>0)||!(w>0)){$('out').textContent='-';return}
+var hol=holidayHours(w),pay=weeklyHolidayPay(h,w);
+$('out').textContent=won(pay);$('out').className='result'+(hol?'':' bad');
+var m=hol?'':'일주일 15시간 미만은 주휴수당이 없습니다. ';
+if(h<MIN_WAGE[year])m+='입력한 시급이 '+year+'년 최저임금('+won(MIN_WAGE[year])+')보다 낮습니다.';
+$('msg').textContent=m;$('hh').textContent=(Math.round(hol*100)/100)+'시간';
+$('wk').textContent=won(w*h+pay);$('mo').textContent=won(monthlyPay(h,w));}
+document.querySelectorAll('#yr button').forEach(function(b){b.onclick=function(){
+document.querySelectorAll('#yr button').forEach(function(x){x.className=''});b.className='on';
+var prev=MIN_WAGE[year];year=+b.dataset.y;if(+$('hourly').value===prev)$('hourly').value=MIN_WAGE[year];run()}});
+$('hourly').oninput=$('weekly').oninput=run;run();
+</script></body></html>
