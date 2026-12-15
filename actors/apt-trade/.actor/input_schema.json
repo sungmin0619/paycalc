@@ -1,0 +1,68 @@
+{
+  "title": "Korea apartment sales input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "serviceKey": {
+      "title": "Your data.go.kr service key",
+      "type": "string",
+      "description": "Your own free key from data.go.kr. Search for 국토교통부_아파트 매매 실거래가 자료 and press 활용신청 (approved automatically, 10,000 calls a day). Either the Encoding or the Decoding key works. It is stored encrypted and never written to logs or output.",
+      "editor": "textfield",
+      "isSecret": true
+    },
+    "districtCodes": {
+      "title": "District codes (5 digits)",
+      "type": "array",
+      "description": "First five digits of the legal-dong code (법정동코드) of each city district, e.g. 11110 for Jongno-gu, Seoul. Look codes up at code.go.kr (법정동코드 목록조회).",
+      "editor": "stringList",
+      "prefill": ["11110"]
+    },
+    "startMonth": {
+      "title": "Start month (YYYYMM)",
+      "type": "string",
+      "description": "Contract month to start from, e.g. 202610. Empty = the current month (Korea time).",
+      "editor": "textfield",
+      "pattern": "^\\d{6}$",
+      "prefill": "202610"
+    },
+    "endMonth": {
+      "title": "End month (YYYYMM)",
+      "type": "string",
+      "description": "Last contract month to include. Empty = same as the start month.",
+      "editor": "textfield",
+      "pattern": "^\\d{6}$"
+    },
+    "outputMode": {
+      "title": "What to put in the dataset",
+      "type": "string",
+      "description": "transactions = one row per sale. monthlySummary = one row per district and month (deal count, median, mean, min, max, median price per pyeong). complexSummary = one row per apartment complex and floor-area size. All three are always saved to the SUMMARY record in the key-value store.",
+      "editor": "select",
+      "enum": ["transactions", "monthlySummary", "complexSummary"],
+      "enumTitles": ["Transactions (one row per sale)", "Monthly summary per district", "Summary per complex and size"],
+      "default": "transactions"
+    },
+    "includeCancelled": {
+      "title": "Include cancelled contracts",
+      "type": "boolean",
+      "description": "Cancelled contracts are left out by default so they do not distort prices. Summaries never count them.",
+      "default": false
+    },
+    "maxItems": {
+      "title": "Maximum transactions",
+      "type": "integer",
+      "description": "Stop after this many transactions. 0 = no limit.",
+      "editor": "number",
+      "minimum": 0,
+      "default": 0
+    },
+    "requestDelayMs": {
+      "title": "Pause between API calls (ms)",
+      "type": "integer",
+      "description": "Wait between calls to the government API.",
+      "editor": "number",
+      "minimum": 0,
+      "default": 200
+    }
+  },
+  "required": ["serviceKey", "districtCodes"]
+}

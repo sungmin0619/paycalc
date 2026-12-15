@@ -1,0 +1,10 @@
+{
+  "actorSpecification": 1,
+  "name": "korea-apartment-sales-summary",
+  "title": "Korea Apartment Sales: Official Records + Price Summaries",
+  "description": "Official South Korean apartment sale records (Ministry of Land, Infrastructure and Transport, via data.go.kr) as clean JSON, plus ready-made monthly and per-complex price summaries. Uses your own free data.go.kr key.",
+  "version": "0.1",
+  "input": "./input_schema.json",
+  "dockerfile": "./Dockerfile",
+  "storages": { "dataset": "./dataset_schema.json" }
+}
