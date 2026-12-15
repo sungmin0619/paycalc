@@ -52,7 +52,47 @@ else:
     if not ok:
         lines += ["", "## 응답 앞부분 (키 가림)", "", "```", scrub(body[:600]), "```"]
 
+# ── 가공 모듈(actors/apt-trade/src/rtms.py)을 실제 데이터로 검산 ──
+if key:
+    lines += ["", "## 가공 모듈 실데이터 검산", ""]
+    try:
+        import sys, statistics, collections
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "actors", "apt-trade", "src"))
+        import rtms
+        raw, total, calls = rtms.fetch_month(key, "11110", "202610")
+        raw_small, total_small, calls_small = rtms.fetch_month(key, "11110", "202610", num_rows=10)
+        rows = [rtms.normalize(r) for r in raw]
+        lines.append(f"- 한 번에 받기: 전체 {total}건 중 {len(raw)}건 수신, 호출 {calls}회")
+        lines.append(f"- 10건씩 나눠 받기: 전체 {total_small}건 중 {len(raw_small)}건 수신, 호출 {calls_small}회, "
+                     f"두 방식 결과 일치: {'예' if sorted(map(str, raw)) == sorted(map(str, raw_small)) else '아니오'}")
+        fields = sorted({k for r in raw for k in r})
+        lines.append(f"- 원본 항목 이름({len(fields)}개): {', '.join(fields)}")
+        known = set(rtms.normalize.__code__.co_consts) | {"dealYear", "dealMonth", "dealDay"}
+        lines.append(f"- 가공에서 쓰지 않는 원본 항목: {', '.join(f for f in fields if f not in known) or '없음'}")
+        for f in ("cdealType", "dealingGbn", "slerGbn", "buyerGbn", "landLeaseholdGbn"):
+            c = collections.Counter(r.get(f, "") or "(빈값)" for r in raw)
+            lines.append(f"- {f} 값 분포: " + ", ".join(f"{scrub(k)}={v}" for k, v in c.most_common(6)))
+        for f, out in (("cdealDay", "cancelledOn"), ("rgstDate", "registeredOn")):
+            vals = [r.get(f, "") for r in raw if r.get(f, "")]
+            bad = [v for v in vals if rtms.parse_date(v) is None]
+            lines.append(f"- {f}: 값 있는 것 {len(vals)}건, 예시 {vals[:3]}, 날짜로 못 읽은 것 {len(bad)}건 {bad[:3]}")
+        miss = {f: sum(1 for r in rows if r[f] is None) for f in ("dealDate", "priceManwon", "areaM2", "pricePerPyeongManwon", "floor", "buildYear")}
+        lines.append(f"- 정리 후 빈값 건수: {miss}")
+        live = [r for r in rows if not r["isCancelled"]]
+        direct = [int(r["dealAmount"].replace(",", "")) for r in raw if not (r.get("cdealType") or r.get("cdealDay"))]
+        m = rtms.summarize_monthly(rows)
+        lines.append(f"- 해제 제외 {len(live)}건, 해제 {len(rows) - len(live)}건")
+        lines.append(f"- 월 요약: {m}")
+        same = bool(m) and m[0]["medianPriceManwon"] == statistics.median(direct) and m[0]["deals"] == len(direct) \
+            and m[0]["minPriceManwon"] == min(direct) and m[0]["maxPriceManwon"] == max(direct)
+        lines.append(f"- 원본에서 따로 계산한 값(건수 {len(direct)}, 중앙값 {statistics.median(direct)}, 최저 {min(direct)}, 최고 {max(direct)})과 일치: {'예' if same else '아니오'}")
+        lines.append(f"- 단지·면적별 요약 {len(rtms.summarize_complex(rows))}묶음")
+        lines += ["", "정리된 거래 예시 1건:", "", "```", scrub(str(rows[0])), "```"]
+    except Exception as e:
+        lines.append("- 검산 실패: " + scrub(type(e).__name__ + ": " + str(e)))
+
 os.makedirs("checks", exist_ok=True)
+text = scrub("\n".join(lines) + "\n")
 with open("checks/api-check.md", "w", encoding="utf-8") as f:
-    f.write("\n".join(lines) + "\n")
-print("\n".join(lines))
+    f.write(text)
+print(text)
