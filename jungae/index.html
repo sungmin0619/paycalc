@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>부동산 중개보수 계산기 - 매매·전세·월세 복비 상한</title>
+<meta name="description" content="주택 매매·전세·월세 금액을 넣으면 중개보수(복비) 상한액과 적용 요율, 한도액을 바로 계산합니다. 월세는 보증금과 월세로 거래금액을 환산합니다.">
+<link rel="canonical" href="https://sungmin0619.github.io/paycalc/jungae/"><link rel="stylesheet" href="../assets/style.css"></head><body>
+<header><a href="../">급여 계산기</a></header>
+<main><h1>부동산 중개보수 계산기</h1><p class="lead">주택(아파트·빌라·단독) 거래에서 한쪽이 내는 중개보수의 상한액입니다.</p>
+<div class="card">
+<label>거래 종류</label><div class="seg" id="kind"><button data-k="sale" class="on">매매</button><button data-k="jeonse">전세</button><button data-k="wolse">월세</button></div>
+<label for="amt" id="amtl">매매가 (만원)</label><input id="amt" type="number" inputmode="numeric" min="0" value="85000">
+<div id="rentbox" style="display:none"><label for="rent">월세 (만원)</label><input id="rent" type="number" inputmode="numeric" min="0" value="50"></div>
+<div class="note" id="read"></div>
+</div>
+<div class="card"><div class="note">중개보수 상한 (부가가치세 별도)</div><div class="result" id="out">-</div><div id="msg" class="note"></div>
+<table><tr><td>거래금액</td><td id="base">-</td></tr><tr><td>적용 상한요율</td><td id="rate">-</td></tr><tr><td>한도액</td><td id="cap">-</td></tr><tr><td>부가가치세 10% 포함 시</td><td id="vat">-</td></tr></table>
+<p class="note">상한액은 넘을 수 없는 금액이고, 실제 보수는 이 안에서 중개사와 협의해 정합니다. 부가가치세 10%는 일반과세자인 중개사무소 기준이며, 간이과세자는 다를 수 있습니다.</p></div>
+<h2>주택 중개보수 요율표</h2>
+<div class="card"><table id="tbl"></table></div>
+<h2>계산 방법</h2>
+<div class="card"><p>중개보수 상한 = 거래금액 × 상한요율. 한도액이 있는 구간은 한도액까지만 받을 수 있습니다.<br>요율은 구간별로 나눠 곱하지 않고 거래금액 전체에 한 번 곱합니다.</p>
+<p>월세 거래금액 = 보증금 + 월세 × 100. 이 합계가 5천만원 미만이면 보증금 + 월세 × 70으로 계산합니다.</p>
+<p class="note">이 계산기는 주택만 다룹니다. 오피스텔, 상가, 토지는 요율이 다릅니다. 매도인과 매수인(임대인과 임차인)이 각각 냅니다.</p></div>
+</main><footer><p>기준: 서울특별시 주택 중개보수 등에 관한 조례 별표 1(2021-12-30 시행), 경기도 주택 중개보수 등에 관한 조례 별표 1(2022-03-04 시행). 두 조례의 요율과 한도액이 같으며, 월세 환산은 공인중개사법 시행규칙 제20조제5항. 출처: 서울부동산정보광장, 경기부동산포털. 최종 확인 2026-12-18.</p><p>이 계산 결과는 참고용이며 법적 효력이 없습니다. 중개보수 한도는 시·도 조례로 정하므로 다른 지역은 해당 시·도 조례를 확인하세요. 이 사이트는 개인이 만든 것으로 공공기관과 관계가 없습니다.</p></footer>
+<script src="../assets/calc.js"></script><script>
+var kind='sale',$=function(i){return document.getElementById(i)};
+function kor(w){var m=Math.round(w/1e4),e=Math.floor(m/1e4),r=m%1e4;if(m<=0)return '0원';
+return (e?e.toLocaleString('ko-KR')+'억':'')+(e&&r?' ':'')+(r?r.toLocaleString('ko-KR')+'만':'')+'원'}
+function band(rows,i){var lo=i?rows[i-1][0]:0,hi=rows[i][0];
+return (lo?kor(lo)+' 이상':'')+(lo&&hi<Infinity?' ~ ':'')+(hi<Infinity?kor(hi)+' 미만':'')}
+function table(){var k=kind==='sale'?'sale':'lease',rows=BROKERAGE[k];
+var r='<tr><th>'+(k==='sale'?'매매·교환':'임대차(전세·월세)')+' 거래금액</th><th>상한요율</th><th>한도액</th></tr>';
+rows.forEach(function(x,i){r+='<tr><td>'+band(rows,i)+'</td><td>'+(x[1]/10)+'%</td><td>'+(x[2]?kor(x[2]):'-')+'</td></tr>'});
+$('tbl').innerHTML=r}
+function run(){var a=+$('amt').value*1e4,m=kind==='wolse'?+$('rent').value*1e4:0;
+if(!(a>=0)||!(m>=0)||!(a+m>0)){['out','base','rate','cap','vat'].forEach(function(i){$(i).textContent='-'});$('msg').textContent=$('read').textContent='';return}
+var base=kind==='wolse'?leaseAmount(a,m):a,f=brokerageFee(kind==='sale'?'sale':'lease',base);
+$('read').textContent=kind==='wolse'?'보증금 '+kor(a)+', 월세 '+kor(m):kor(a);
+$('out').textContent=won(f.fee);$('base').textContent=kor(base)+(kind==='wolse'?' (환산)':'');
+$('rate').textContent=(f.permille/10)+'%';$('cap').textContent=f.cap?kor(f.cap):'없음';
+$('vat').textContent=won(f.fee*1.1);
+$('msg').textContent=f.capped?'요율로 계산하면 '+won(Math.floor(base*f.permille/1000))+'이지만 한도액이 적용됩니다.':
+(kind==='wolse'&&a+m*100<5e7?'보증금 + 월세 × 100이 5천만원 미만이라 월세 × 70으로 환산했습니다.':'')}
+document.querySelectorAll('#kind button').forEach(function(b){b.onclick=function(){
+document.querySelectorAll('#kind button').forEach(function(x){x.className=''});b.className='on';kind=b.dataset.k;
+$('amtl').textContent={sale:'매매가 (만원)',jeonse:'전세 보증금 (만원)',wolse:'보증금 (만원)'}[kind];
+$('rentbox').style.display=kind==='wolse'?'block':'none';
+$('amt').value={sale:85000,jeonse:40000,wolse:1000}[kind];table();run()}});
+$('amt').oninput=$('rent').oninput=run;table();run();
+</script></body></html>
