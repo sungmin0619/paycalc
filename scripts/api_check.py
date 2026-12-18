@@ -1,5 +1,5 @@
 """공공데이터 API 해외 서버 호출 시험. 키는 출력·기록하지 않는다."""
-import os, urllib.request, urllib.parse, urllib.error, xml.etree.ElementTree as ET, datetime
+import os, sys, time, urllib.request, urllib.parse, urllib.error, xml.etree.ElementTree as ET, datetime
 
 key = os.environ.get("DATA_GO_KR_KEY", "").strip()
 base = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade"
@@ -90,6 +90,45 @@ if key:
         lines += ["", "정리된 거래 예시 1건:", "", "```", scrub(str(rows[0])), "```"]
     except Exception as e:
         lines.append("- 검산 실패: " + scrub(type(e).__name__ + ": " + str(e)))
+
+# ── 지역코드 후보를 실제 응답으로 대조 + 사이트용 요약 만들기 시험 ──
+if key:
+    lines += ["", "## 지역코드 후보 대조 (2026년 10월 응답의 중개사 소재지 기준)", "",
+              "| 코드 | 후보 이름 | 거래 건수 | 가장 많은 중개사 소재지 | 비율 | 응답의 sggCd 모두 일치 | 판정 |", "|---|---|---|---|---|---|---|"]
+    try:
+        import json, tempfile, collections
+        here = os.path.dirname(os.path.abspath(__file__))
+        sys.path.insert(0, here)
+        with open(os.path.join(here, "districts_candidates.json"), encoding="utf-8") as f:
+            cands = json.load(f)["candidates"]
+        passed = 0
+        for c in cands:
+            try:
+                raw, total, _ = rtms.fetch_month(key, c["code"], "202610")
+            except Exception as e:
+                lines.append(f"| {c['code']} | {c['name']} | - | - | - | - | 실패: {scrub(str(e))[:60]} |")
+                continue
+            toks = collections.Counter(t.strip() for r in raw for t in (r.get("estateAgentSggNm") or "").split(",") if t.strip())
+            top, cnt = (toks.most_common(1) or [("", 0)])[0]
+            share = cnt / sum(toks.values()) if toks else 0
+            same_cd = all(r.get("sggCd") == c["code"] for r in raw)
+            ok = bool(raw) and len(raw) == total and same_cd and top == f"{c['sido']} {c['name']}" and share >= 0.5
+            passed += ok
+            lines.append(f"| {c['code']} | {c['sido']} {c['name']} | {total} | {top} | {share:.0%} | {'예' if same_cd else '아니오'} | {'일치' if ok else '불일치'} |")
+            time.sleep(0.2)
+        lines += ["", f"- 후보 {len(cands)}곳 중 일치 {passed}곳"]
+        import build_site_data
+        with tempfile.TemporaryDirectory() as tmp:
+            info = build_site_data.build(key, [{"code": "11110", "name": "종로구"}], ["202610"], tmp, log=lambda m: None)
+            with open(os.path.join(tmp, "11110.json"), encoding="utf-8") as f:
+                text = f.read()
+            j = json.loads(text)
+        lines += ["", "## 사이트용 요약 만들기 시험 (종로구, 2026년 10월)", "",
+                  f"- 거래 {j['deals']}건, 단지·면적 {len(j['complexes'])}묶음, 파일 크기 {len(text.encode('utf-8'))}바이트, 호출 {info['apiCalls']}회, 중단 사유 {info['stoppedBy']}",
+                  f"- 위 검산의 해제 제외 건수·묶음 수와 일치: {'예' if j['deals'] == len(live) and len(j['complexes']) == len(rtms.summarize_complex(rows)) else '아니오'}",
+                  f"- 첫 묶음: {scrub(str(j['complexes'][0]))}"]
+    except Exception as e:
+        lines.append("- 대조 실패: " + scrub(type(e).__name__ + ": " + str(e)))
 
 os.makedirs("checks", exist_ok=True)
 text = scrub("\n".join(lines) + "\n")
