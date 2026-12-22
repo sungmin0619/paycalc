@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전월세 전환 계산기 - 보증금을 월세로 바꿀 때 법정 상한</title>
+<meta name="description" content="전세 보증금을 월세로 돌릴 때 받을 수 있는 월세의 법정 상한을 계산합니다. 집주인이 요구한 월세가 법정 전환율(기준금리 + 2%)을 넘는지도 바로 확인합니다.">
+<link rel="canonical" href="https://sungmin0619.github.io/paycalc/jeonwolse/"><link rel="stylesheet" href="../assets/style.css"></head><body>
+<header><a href="../">급여 계산기</a></header>
+<main><h1>전월세 전환 계산기</h1><p class="lead">보증금을 월세로 돌릴 때 넘을 수 없는 월세(법정 상한)와, 요구받은 월세가 그 상한을 넘는지 확인합니다.</p>
+<div class="card">
+<label>계산 종류</label><div class="seg" id="mode"><button data-m="d2r" class="on">보증금 → 월세</button><button data-m="r2d">월세 → 보증금</button></div>
+<div id="box-d2r">
+<label for="amt">월세로 돌리는 보증금 (만원)</label><input id="amt" type="number" inputmode="numeric" min="0" value="10000">
+<div class="note" id="read"></div>
+<label for="ask">요구받은 월세 (만원, 비워 두면 상한만 계산)</label><input id="ask" type="number" inputmode="decimal" min="0" placeholder="예: 50">
+</div>
+<div id="box-r2d" style="display:none">
+<label for="rent">보증금으로 돌리는 월세 (만원)</label><input id="rent" type="number" inputmode="decimal" min="0" value="30">
+</div>
+<label for="base">한국은행 기준금리 (연 %)</label><input id="base" type="number" inputmode="decimal" min="0" step="0.25">
+<div class="note" id="basenote"></div>
+</div>
+<div class="card"><div class="note" id="outl">월세 상한 (한 달)</div><div class="result" id="out">-</div><div id="msg" class="note"></div>
+<table><tr><td>법정 전환율 상한</td><td id="cap">-</td></tr><tr><td id="r1l">1년치 월세 상한</td><td id="r1">-</td></tr><tr id="rowact"><td>요구받은 월세의 전환율</td><td id="act">-</td></tr><tr id="rowover"><td>상한을 넘는 금액 (한 달)</td><td id="over">-</td></tr></table>
+<p class="note" id="foot"></p></div>
+<h2>기준금리별 법정 전환율 상한</h2>
+<div class="card"><table id="tbl"></table><p class="note">월세 상한은 보증금 1억원을 월세로 돌릴 때의 한 달 금액입니다.</p></div>
+<h2>계산 방법</h2>
+<div class="card"><p>법정 전환율 상한 = 연 10%와 (한국은행 기준금리 + 연 2%) 가운데 낮은 비율.<br>월세 상한 = 월세로 돌리는 보증금 × 법정 전환율 상한 ÷ 12.</p>
+<p>요구받은 월세의 전환율 = 월세 × 12 ÷ 월세로 돌리는 보증금. 이 비율이 상한보다 높으면 상한을 넘은 것입니다.</p>
+<p class="note">이 상한은 이미 맺은 주택 임대차에서 보증금의 전부나 일부를 월세로 돌리는 경우의 규정입니다. 새 임차인과 처음 맺는 계약의 월세 수준을 정하는 규정이 아니며, 월세를 보증금으로 돌리는 반대 방향에는 법이 정한 비율이 없습니다. 상가는 다른 법과 비율이 적용됩니다.</p></div>
+</main><footer><p>기준: 주택임대차보호법 제7조의2, 같은 법 시행령 제9조(연 1할, 연 2퍼센트. 시행 2026-07-01본). 한국은행 기준금리 연 3.25%(2026-11-26 결정). 출처: 국가법령정보센터, 한국은행. 최종 확인 2026-12-22.</p><p>이 계산 결과는 참고용이며 법적 효력이 없습니다. 기준금리는 한국은행 결정에 따라 바뀌므로 계산 전에 현재 값을 확인하세요. 분쟁이 있으면 주택임대차분쟁조정위원회나 법률 전문가와 상담하세요. 이 사이트는 개인이 만든 것으로 공공기관과 관계가 없습니다.</p></footer>
+<script src="../assets/calc.js"></script><script>
+var mode='d2r',$=function(i){return document.getElementById(i)};
+function kor(w){var m=Math.round(w/1e4),e=Math.floor(m/1e4),r=m%1e4;if(m<=0)return '0원';
+return (e?e.toLocaleString('ko-KR')+'억':'')+(e&&r?' ':'')+(r?r.toLocaleString('ko-KR')+'만':'')+'원'}
+function pct(bp){return (bp/100).toFixed(2).replace(/\.?0+$/,'')+'%'}
+function table(){var r='<tr><th>기준금리</th><th>법정 전환율 상한</th><th>1억원당 월세 상한</th></tr>';
+[1.5,2,2.5,3,3.25,3.5,4,5,8].forEach(function(b){r+='<tr><td>'+b+'%'+(b===CONVERSION.baseRate?' (현재)':'')+'</td><td>'+pct(conversionCapBp(b))+'</td><td>'+won(monthlyRentCap(1e8,b))+'</td></tr>'});
+$('tbl').innerHTML=r}
+function blank(){['out','cap','r1','act','over'].forEach(function(i){$(i).textContent='-'});$('msg').textContent=$('foot').textContent='';$('out').className='result'}
+function run(){var b=$('base').value===''?NaN:+$('base').value;
+$('rowact').style.display=$('rowover').style.display='none';$('out').className='result';$('msg').textContent='';
+if(!(b>=0)||b>30){blank();$('read').textContent='';return}
+var bp=conversionCapBp(b);$('cap').textContent=pct(bp)+(bp===CONVERSION.fixedBp?' (연 10% 적용)':' (기준금리 '+b+'% + 2%)');
+if(mode==='d2r'){var a=+$('amt').value*1e4;$('read').textContent=a>0?kor(a):'';
+if(!(a>0)){blank();$('cap').textContent=pct(bp);return}
+var cap=monthlyRentCap(a,b);$('outl').textContent='월세 상한 (한 달)';$('out').textContent=won(cap);
+$('r1l').textContent='1년치 월세 상한';$('r1').textContent=won(Math.floor(a*bp/10000+1e-6));
+$('foot').textContent='이미 월세를 내고 있다면 기존 월세에 이 금액까지 더할 수 있다는 뜻입니다.';
+var q=$('ask').value===''?NaN:+$('ask').value*1e4;
+if(q>0){$('rowact').style.display=$('rowover').style.display='';var rate=conversionRatePct(a,q);
+$('act').textContent='연 '+rate.toFixed(2)+'%';
+if(q>cap){$('over').textContent=won(q-cap);$('out').className='result bad';$('msg').textContent='요구받은 월세 '+won(q)+'은 법정 상한보다 한 달에 '+won(q-cap)+' 많습니다.'}
+else{$('over').textContent='없음';$('msg').textContent='요구받은 월세 '+won(q)+'은 법정 상한 안에 있습니다.'}}}
+else{var m=+$('rent').value*1e4;if(!(m>0)){blank();$('cap').textContent=pct(bp);return}
+$('outl').textContent='같은 비율로 환산한 보증금 (참고값)';$('out').textContent=won(depositFromRent(m,b));
+$('r1l').textContent='1년치 월세';$('r1').textContent=won(m*12);
+$('foot').textContent='월세를 보증금으로 돌릴 때는 법이 정한 비율이 없어 당사자 합의로 정합니다. 위 금액은 법정 전환율 상한과 같은 비율을 적용했을 때의 참고값입니다.'}}
+document.querySelectorAll('#mode button').forEach(function(x){x.onclick=function(){
+document.querySelectorAll('#mode button').forEach(function(y){y.className=''});x.className='on';mode=x.dataset.m;
+$('box-d2r').style.display=mode==='d2r'?'block':'none';$('box-r2d').style.display=mode==='r2d'?'block':'none';run()}});
+$('base').value=CONVERSION.baseRate;
+$('basenote').textContent='한국은행 '+CONVERSION.baseRateDate+' 결정 기준 연 '+CONVERSION.baseRate+'%. 기준금리가 바뀌었으면 고쳐서 계산하세요.';
+['amt','ask','rent','base'].forEach(function(i){$(i).oninput=run});table();run();
+</script></body></html>

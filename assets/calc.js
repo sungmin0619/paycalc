@@ -43,10 +43,32 @@ function brokerageFee(kind, amount) {
     }
   }
 }
+// ── 전월세 전환 (법정 전환율 상한) ──
+// 기준: 주택임대차보호법 제7조의2, 같은 법 시행령 제9조(시행 2026-07-01본). 상한 = 연 1할(10%)과 '한국은행 기준금리 + 연 2%' 중 낮은 비율
+// 기준금리: 한국은행 2026-11-26 결정 연 3.25%. 한국은행이 바꾸면 baseRate와 각 페이지 하단 문구를 함께 고친다.
+var CONVERSION = { fixedBp: 1000, addBp: 200, baseRate: 3.25, baseRateDate: '2026-11-26' };
+// 법정 전환율 상한(만분율). basePct: 기준금리(연 %)
+function conversionCapBp(basePct) {
+  return Math.min(CONVERSION.fixedBp, Math.round(basePct * 100) + CONVERSION.addBp);
+}
+// 보증금 amount원을 월세로 돌릴 때 월세 상한(원 미만 버림). 넘을 수 없는 금액이라 버림한다.
+function monthlyRentCap(amount, basePct) {
+  return Math.floor(amount * conversionCapBp(basePct) / 10000 / 12 + 1e-6);
+}
+// 실제 전환율(연 %): 월세 × 12 ÷ 전환 보증금 × 100
+function conversionRatePct(amount, monthly) {
+  return monthly * 12 / amount * 100;
+}
+// 월세 monthly원을 같은 비율로 보증금으로 환산한 금액(원 미만 버림). 법이 정한 상한이 아니라 참고값.
+function depositFromRent(monthly, basePct) {
+  return Math.floor(monthly * 12 * 10000 / conversionCapBp(basePct) + 1e-6);
+}
 function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
 
 if (typeof module !== 'undefined') {
   module.exports = { MIN_WAGE: MIN_WAGE, holidayHours: holidayHours, monthlyPaidHours: monthlyPaidHours,
     weeklyHolidayPay: weeklyHolidayPay, monthlyPay: monthlyPay, hourlyFromMonthly: hourlyFromMonthly,
-    BROKERAGE: BROKERAGE, leaseAmount: leaseAmount, brokerageFee: brokerageFee };
+    BROKERAGE: BROKERAGE, leaseAmount: leaseAmount, brokerageFee: brokerageFee,
+    CONVERSION: CONVERSION, conversionCapBp: conversionCapBp, monthlyRentCap: monthlyRentCap,
+    conversionRatePct: conversionRatePct, depositFromRent: depositFromRent };
 }

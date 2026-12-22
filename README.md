@@ -6,6 +6,7 @@
 - 새 계산기는 폴더 하나에 `index.html`을 추가하고 `index.html` 목록과 `sitemap.xml`에 등록합니다.
 - 공식 출처로 확인하지 못한 수치는 넣지 않습니다.
 - 산식 검산: `node checks/calc_test.js`. 중개보수 요율은 `assets/calc.js`의 `BROKERAGE`에 있습니다(서울·경기 조례 별표 1).
+- 전월세 전환 계산기(`jeonwolse/`)의 기준금리는 `assets/calc.js`의 `CONVERSION.baseRate`에 있습니다. 한국은행이 기준금리를 바꾸면 여기와 페이지 하단 문구를 함께 고칩니다.
 
 ## 공공데이터 도구
 
