@@ -122,7 +122,7 @@ if key:
         import statistics, collections
         for code, name in (("11110", "서울 종로구"), ("11350", "서울 노원구")):
             try:
-                raw, total, calls = rtms.fetch_month(key, code, "202610", base_url=RENT_URL)
+                raw, total, calls = rtms.fetch_month(key, code, "202610", base_url=RENT_URL, timeout=15, retries=1)
             except Exception as e:
                 lines.append(f"- {name}({code}): 실패 — {scrub(str(e))[:200]}")
                 break
@@ -160,12 +160,16 @@ if key:
             known_codes = {d["code"] for d in json.load(f)["districts"]}
         scan = [str(n) for n in range(41590, 41600)] + [str(n) for n in range(28100, 28300, 5)]
         tried = hits = 0
+        scan_started = time.time()
         for code in scan:
             if code in known_codes:
                 continue
+            if time.time() - scan_started > 150:
+                lines.append(f"| {code} 이후 | 시간 제한(150초)으로 중단 | | | |")
+                break
             tried += 1
             try:
-                raw, total, _ = rtms.fetch_month(key, code, "202610")
+                raw, total, _ = rtms.fetch_month(key, code, "202610", timeout=10, retries=1)
             except Exception as e:
                 lines.append(f"| {code} | 실패: {scrub(str(e))[:60]} | | | |")
                 continue
