@@ -91,32 +91,94 @@ if key:
     except Exception as e:
         lines.append("- 검산 실패: " + scrub(type(e).__name__ + ": " + str(e)))
 
-# ── 지역코드 후보를 실제 응답으로 대조 + 사이트용 요약 만들기 시험 ──
+# ── 아파트 전월세 실거래가 API가 같은 키로 호출되는지 시험 ──
+RENT_URL = "https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent"
+
+def implied_rates(raw):
+    """같은 단지·면적에서 신규 전세와 신규 월세가 함께 있는 묶음의 실제 전환율(연 %) 목록.
+    전환율 = 월세 × 12 ÷ (전세 보증금 중앙값 − 월세 보증금) × 100"""
+    import statistics, collections
+    groups = collections.defaultdict(lambda: {"j": [], "w": []})
+    for r in raw:
+        if (r.get("contractType") or "").strip() == "갱신":
+            continue
+        dep, rent, area = rtms._int(r.get("deposit")), rtms._int(r.get("monthlyRent")), rtms._float(r.get("excluUseAr"))
+        if dep is None or rent is None or area is None:
+            continue
+        g = groups[(r.get("umdNm", ""), r.get("aptNm", ""), round(area))]
+        (g["w"] if rent > 0 else g["j"]).append((dep, rent))
+    rates, both = [], 0
+    for g in groups.values():
+        if not g["j"] or not g["w"]:
+            continue
+        both += 1
+        jm = statistics.median(d for d, _ in g["j"])
+        rates += [rent * 12 / (jm - dep) * 100 for dep, rent in g["w"] if jm > dep]
+    return rates, both, len(groups)
+
 if key:
-    lines += ["", "## 지역코드 후보 대조 (2026년 10월 응답의 중개사 소재지 기준)", "",
-              "| 코드 | 후보 이름 | 거래 건수 | 가장 많은 중개사 소재지 | 비율 | 응답의 sggCd 모두 일치 | 판정 |", "|---|---|---|---|---|---|---|"]
+    lines += ["", "## 아파트 전월세 실거래가 API 시험 (같은 키, 2026년 10월)", ""]
+    try:
+        import statistics, collections
+        for code, name in (("11110", "서울 종로구"), ("11350", "서울 노원구")):
+            try:
+                raw, total, calls = rtms.fetch_month(key, code, "202610", base_url=RENT_URL)
+            except Exception as e:
+                lines.append(f"- {name}({code}): 실패 — {scrub(str(e))[:200]}")
+                break
+            lines.append(f"- {name}({code}): 전체 {total}건 중 {len(raw)}건 수신, 호출 {calls}회")
+            if not raw:
+                continue
+            if code == "11110":
+                fields = sorted({k for r in raw for k in r})
+                lines.append(f"- 원본 항목 이름({len(fields)}개): {', '.join(fields)}")
+                for f in ("contractType", "useRRRight", "contractTerm"):
+                    cnt = collections.Counter((r.get(f, "") or "(빈값)") for r in raw)
+                    lines.append(f"- {f} 값 분포: " + ", ".join(f"{k}={v}" for k, v in cnt.most_common(5)))
+                ex = {k: raw[0].get(k, "") for k in ("umdNm", "aptNm", "excluUseAr", "deposit", "monthlyRent", "dealYear", "dealMonth", "dealDay", "contractType", "preDeposit", "preMonthlyRent")}
+                lines.append(f"- 첫 항목 예시: {scrub(str(ex))}")
+            wol = [r for r in raw if (rtms._int(r.get("monthlyRent")) or 0) > 0]
+            bad = sum(1 for r in raw if rtms._int(r.get("deposit")) is None or rtms._int(r.get("monthlyRent")) is None)
+            rates, both, ngroups = implied_rates(raw)
+            lines.append(f"  - 전세 {len(raw) - len(wol)}건, 월세 {len(wol)}건, 보증금·월세를 숫자로 못 읽은 것 {bad}건")
+            lines.append(f"  - 단지·면적 묶음 {ngroups}개 중 신규 전세와 신규 월세가 함께 있는 묶음 {both}개, 전환율을 계산할 수 있는 월세 {len(rates)}건"
+                         + (f", 전환율 중앙값 연 {statistics.median(rates):.2f}% (최저 {min(rates):.2f}%, 최고 {max(rates):.2f}%)" if rates else ""))
+            time.sleep(0.2)
+    except Exception as e:
+        lines.append("- 시험 실패: " + scrub(type(e).__name__ + ": " + str(e)))
+
+# ── 행정구역 개편 지역(화성시·인천)의 새 지역코드 찾기 + 사이트용 요약 만들기 시험 ──
+if key:
+    lines += ["", "## 개편 지역 새 지역코드 찾기 (2026년 10월 매매 응답의 중개사 소재지 기준)", "",
+              "거래가 1건 이상 나온 코드만 적는다. 이미 확인된 코드는 건너뛴다.", "",
+              "| 코드 | 거래 건수 | 가장 많은 중개사 소재지 | 비율 | 응답의 sggCd 모두 일치 |", "|---|---|---|---|---|"]
     try:
         import json, tempfile, collections
         here = os.path.dirname(os.path.abspath(__file__))
         sys.path.insert(0, here)
-        with open(os.path.join(here, "districts_candidates.json"), encoding="utf-8") as f:
-            cands = json.load(f)["candidates"]
-        passed = 0
-        for c in cands:
-            try:
-                raw, total, _ = rtms.fetch_month(key, c["code"], "202610")
-            except Exception as e:
-                lines.append(f"| {c['code']} | {c['name']} | - | - | - | - | 실패: {scrub(str(e))[:60]} |")
+        with open(os.path.join(here, "districts.json"), encoding="utf-8") as f:
+            known_codes = {d["code"] for d in json.load(f)["districts"]}
+        scan = [str(n) for n in range(41590, 41600)] + [str(n) for n in range(28100, 28300, 5)]
+        tried = hits = 0
+        for code in scan:
+            if code in known_codes:
                 continue
+            tried += 1
+            try:
+                raw, total, _ = rtms.fetch_month(key, code, "202610")
+            except Exception as e:
+                lines.append(f"| {code} | 실패: {scrub(str(e))[:60]} | | | |")
+                continue
+            time.sleep(0.2)
+            if not raw:
+                continue
+            hits += 1
             toks = collections.Counter(t.strip() for r in raw for t in (r.get("estateAgentSggNm") or "").split(",") if t.strip())
             top, cnt = (toks.most_common(1) or [("", 0)])[0]
             share = cnt / sum(toks.values()) if toks else 0
-            same_cd = all(r.get("sggCd") == c["code"] for r in raw)
-            ok = bool(raw) and len(raw) == total and same_cd and top == f"{c['sido']} {c['name']}" and share >= 0.5
-            passed += ok
-            lines.append(f"| {c['code']} | {c['sido']} {c['name']} | {total} | {top} | {share:.0%} | {'예' if same_cd else '아니오'} | {'일치' if ok else '불일치'} |")
-            time.sleep(0.2)
-        lines += ["", f"- 후보 {len(cands)}곳 중 일치 {passed}곳"]
+            same_cd = all(r.get("sggCd") == code for r in raw)
+            lines.append(f"| {code} | {total} | {top} | {share:.0%} | {'예' if same_cd and len(raw) == total else '아니오'} |")
+        lines += ["", f"- 살펴본 코드 {tried}개 중 거래가 있는 코드 {hits}개"]
         import build_site_data
         with tempfile.TemporaryDirectory() as tmp:
             info = build_site_data.build(key, [{"code": "11110", "name": "종로구"}], ["202610"], tmp, log=lambda m: None)
