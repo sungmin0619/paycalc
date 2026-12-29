@@ -159,19 +159,31 @@ if key:
         with open(os.path.join(here, "districts.json"), encoding="utf-8") as f:
             known_codes = {d["code"] for d in json.load(f)["districts"]}
         scan = [str(n) for n in range(41590, 41600)] + [str(n) for n in range(28100, 28300, 5)]
-        tried = hits = 0
+        # 지난 실행에서 접속이 끊겨 못 본 코드를 먼저 본다.
+        first = ["41590", "41591", "41596", "28120", "28140", "28155", "28210", "28220", "28270", "28280", "28295"]
+        scan = first + [c for c in scan if c not in first]
+        tried = hits = failed_calls = 0
+        retry_left = {}
         scan_started = time.time()
-        for code in scan:
+        queue = list(scan)
+        while queue:
+            code = queue.pop(0)
             if code in known_codes:
                 continue
-            if time.time() - scan_started > 150:
-                lines.append(f"| {code} 이후 | 시간 제한(150초)으로 중단 | | | |")
+            if time.time() - scan_started > 200:
+                lines.append(f"| {code} 이후 | 시간 제한(200초)으로 중단 | | | |")
                 break
             tried += 1
             try:
                 raw, total, _ = rtms.fetch_month(key, code, "202610", timeout=10, retries=1)
             except Exception as e:
-                lines.append(f"| {code} | 실패: {scrub(str(e))[:60]} | | | |")
+                failed_calls += 1
+                # 접속이 끊긴 코드는 맨 뒤에서 한 번만 다시 본다.
+                if retry_left.setdefault(code, 1) > 0:
+                    retry_left[code] -= 1
+                    queue.append(code)
+                else:
+                    lines.append(f"| {code} | 실패(2번): {scrub(str(e))[:60]} | | | |")
                 continue
             time.sleep(0.2)
             if not raw:
@@ -182,7 +194,7 @@ if key:
             share = cnt / sum(toks.values()) if toks else 0
             same_cd = all(r.get("sggCd") == code for r in raw)
             lines.append(f"| {code} | {total} | {top} | {share:.0%} | {'예' if same_cd and len(raw) == total else '아니오'} |")
-        lines += ["", f"- 살펴본 코드 {tried}개 중 거래가 있는 코드 {hits}개"]
+        lines += ["", f"- 호출 {tried}번 중 접속 실패 {failed_calls}번, 거래가 있는 코드 {hits}개"]
         import build_site_data
         with tempfile.TemporaryDirectory() as tmp:
             info = build_site_data.build(key, [{"code": "11110", "name": "종로구"}], ["202610"], tmp, log=lambda m: None)
