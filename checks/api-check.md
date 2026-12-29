@@ -1,6 +1,6 @@
 # 공공데이터 API 해외 서버 호출 시험
 
-- 실행 시각: 2026-12-25 14:11 KST
+- 실행 시각: 2026-12-29 13:46 KST
 - 실행 위치: GitHub Actions 서버(해외)
 - 데이터: 국토교통부_아파트 매매 실거래가 자료
 - 조건: 서울 종로구(11110), 2026년 10월
@@ -31,7 +31,7 @@
 - buyerGbn 값 분포: 개인=30
 - landLeaseholdGbn 값 분포: N=30
 - cdealDay: 값 있는 것 2건, 예시 ['26.11.20', '26.12.07'], 날짜로 못 읽은 것 0건 []
-- rgstDate: 값 있는 것 11건, 예시 ['26.12.03', '26.12.07', '26.12.15'], 날짜로 못 읽은 것 0건 []
+- rgstDate: 값 있는 것 12건, 예시 ['26.12.03', '26.12.07', '26.12.15'], 날짜로 못 읽은 것 0건 []
 - 정리 후 빈값 건수: {'dealDate': 0, 'priceManwon': 0, 'areaM2': 0, 'pricePerPyeongManwon': 0, 'floor': 0, 'buildYear': 0}
 - 해제 제외 28건, 해제 2건
 - 월 요약: [{'type': 'monthlySummary', 'districtCode': '11110', 'dealMonth': '202610', 'deals': 28, 'medianPriceManwon': 86850.0, 'meanPriceManwon': 85666.8, 'minPriceManwon': 11000, 'maxPriceManwon': 260000, 'medianPricePerPyeongManwon': 4277.5, 'cancelledDeals': 2, 'source': '국토교통부 아파트 매매 실거래가 자료 (data.go.kr)'}]
@@ -54,25 +54,13 @@
 
 | 코드 | 거래 건수 | 가장 많은 중개사 소재지 | 비율 | 응답의 sggCd 모두 일치 |
 |---|---|---|---|---|
-| 41590 | 실패: 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 41591 | 실패: 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 41593 | 193 | 경기 화성시 효행구 | 92% | 예 |
-| 41595 | 412 | 경기 화성시 병점구 | 85% | 예 |
-| 41596 | 실패: 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 41597 | 379 | 경기 화성시 동탄구 | 93% | 예 |
-| 28120 | 실패: 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 28125 | 68 | 인천 제물포구 | 92% | 예 |
-| 28140 | 실패: 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 28155 | 실패: 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 28210 | 실패: 연결 실패: URLError: <urlopen error _ssl.c:1063: The handshake o | | | |
-| 28220 | 실패: 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 28270 | 실패: 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 28275 | 278 | 인천 서해구 | 93% | 예 |
-| 28280 | 실패: 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 28290 | 349 | 인천 검단구 | 92% | 예 |
-| 28295 이후 | 시간 제한(150초)으로 중단 | | | |
+| 41591 | 125 | 경기 화성시 만세구 | 94% | 예 |
+| 28155 | 100 | 인천 영종구 | 95% | 예 |
+| 28135 | 실패(2번): 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
+| 28230 | 실패(2번): 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
+| 28235 | 실패(2번): 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
 
-- 살펴본 코드 46개 중 거래가 있는 코드 6개
+- 호출 48번 중 접속 실패 10번, 거래가 있는 코드 2개
 
 ## 사이트용 요약 만들기 시험 (종로구, 2026년 10월)
 
