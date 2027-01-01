@@ -1,6 +1,6 @@
 # 공공데이터 API 해외 서버 호출 시험
 
-- 실행 시각: 2026-12-29 13:46 KST
+- 실행 시각: 2027-01-01 13:45 KST
 - 실행 위치: GitHub Actions 서버(해외)
 - 데이터: 국토교통부_아파트 매매 실거래가 자료
 - 조건: 서울 종로구(11110), 2026년 10월
@@ -54,13 +54,10 @@
 
 | 코드 | 거래 건수 | 가장 많은 중개사 소재지 | 비율 | 응답의 sggCd 모두 일치 |
 |---|---|---|---|---|
-| 41591 | 125 | 경기 화성시 만세구 | 94% | 예 |
-| 28155 | 100 | 인천 영종구 | 95% | 예 |
-| 28135 | 실패(2번): 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 28230 | 실패(2번): 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
-| 28235 | 실패(2번): 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
+| 28210 | 실패(2번): 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
+| 41599 | 실패(2번): 연결 실패: RemoteDisconnected: Remote end closed connection with | | | |
 
-- 호출 48번 중 접속 실패 10번, 거래가 있는 코드 2개
+- 호출 47번 중 접속 실패 10번, 거래가 있는 코드 0개
 
 ## 사이트용 요약 만들기 시험 (종로구, 2026년 10월)
 
